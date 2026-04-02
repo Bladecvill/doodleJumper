@@ -4,6 +4,16 @@ let boardWidth = 360;
 let boardHeight = 576;
 let context;
 
+//SoundEffects
+let jumpSound = new Audio("./assets/jumpsound.mp3")
+let gameOverSound = new Audio("./assets/gameOverSound.mp3")
+let startSound = new Audio()
+
+//config Audio
+jumpSound.volume = 0.3;
+gameOverSound.volume = 0.5
+startSound.volume = 0.5
+
 //doodler
 let doodlerWidth = 46;
 let doodlerHeight = 46;
@@ -22,8 +32,8 @@ let doodler = {
 
 //physics
 let velocityX = 0; 
-let velocityY = 0; //doodler jump speed
-let initialVelocityY = -8; //starting velocity Y
+let velocityY = 0; 
+let initialVelocityY = -8; 
 let gravity = 0.4;
 
 //platforms
@@ -40,22 +50,18 @@ window.onload = function() {
     board = document.getElementById("board");
     board.height = boardHeight;
     board.width = boardWidth;
-    context = board.getContext("2d"); //used for drawing on the board
-
-    //draw doodler
-    // context.fillStyle = "green";
-    // context.fillRect(doodler.x, doodler.y, doodler.width, doodler.height);
+    context = board.getContext("2d"); 
 
     //load images
     doodlerRightImg = new Image();
-    doodlerRightImg.src = "./assets/doodler-right.png";
+    doodlerRightImg.src = "./assets/penguin-right.png"
     doodler.img = doodlerRightImg;
     doodlerRightImg.onload = function() {
         context.drawImage(doodler.img, doodler.x, doodler.y, doodler.width, doodler.height);
     }
 
     doodlerLeftImg = new Image();
-    doodlerLeftImg.src = "./assets/doodler-left.png";
+    doodlerLeftImg.src = "./assets/penguin-left.png";
 
     platformImg = new Image();
     platformImg.src = "./assets/platform.png";
@@ -85,6 +91,9 @@ function update() {
     velocityY += gravity;
     doodler.y += velocityY;
     if (doodler.y > board.height) {
+        if(!gameOver){
+            gameOverSound.play()
+        }
         gameOver = true;
     }
     context.drawImage(doodler.img, doodler.x, doodler.y, doodler.width, doodler.height);
@@ -95,27 +104,40 @@ function update() {
         if (velocityY < 0 && doodler.y < boardHeight*3/4) {
             platform.y -= initialVelocityY; //slide platform down
         }
+        
         if (detectCollision(doodler, platform) && velocityY >= 0) {
-            velocityY = initialVelocityY; //jump
+            velocityY = initialVelocityY; 
+
+            jumpSound.currentTime = 0;
+            jumpSound.play()
         }
         context.drawImage(platform.img, platform.x, platform.y, platform.width, platform.height);
     }
 
     // clear platforms and add new platform
     while (platformArray.length > 0 && platformArray[0].y >= boardHeight) {
-        platformArray.shift(); //removes first element from the array
-        newPlatform(); //replace with new platform on top
+        platformArray.shift(); 
+        newPlatform();
     }
 
     //score
     updateScore();
-    context.fillStyle = "black";
-    context.font = "16px sans-serif";
+    context.fillStyle = "yellow";
+    context.font = "bold 24px sans-serif";
     context.fillText(score, 5, 20);
 
     if (gameOver) {
-        context.fillText("Game Over: Press 'Space' to Restart", boardWidth/7, boardHeight*7/8);
-    }
+    context.fillStyle = "yellow";          // Muda a cor para vermelho
+    context.font = "bold 20px Arial";      // Muda o tamanho e a fonte
+    
+    // O texto em si
+    context.fillText("GAME OVER", boardWidth/3, boardHeight/2); 
+    
+    // Podes adicionar uma segunda linha mais pequena
+    context.font = "bold 14px sans-serif";
+    context.fillStyle = "yellow";
+    context.fillText("Clica no Espaço para tentar de novo", boardWidth/6, boardHeight/2 + 30);
+}
 }
 
 function moveDoodler(e) {
@@ -160,14 +182,6 @@ function placePlatforms() {
 
     platformArray.push(platform);
 
-    // platform = {
-    //     img : platformImg,
-    //     x : boardWidth/2,
-    //     y : boardHeight - 150,
-    //     width : platformWidth,
-    //     height : platformHeight
-    // }
-    // platformArray.push(platform);
 
     for (let i = 0; i < 6; i++) {
         let randomX = Math.floor(Math.random() * boardWidth*3/4);
@@ -197,15 +211,15 @@ function newPlatform() {
 }
 
 function detectCollision(a, b) {
-    return a.x < b.x + b.width &&   //a's top left corner doesn't reach b's top right corner
-           a.x + a.width > b.x &&   //a's top right corner passes b's top left corner
-           a.y < b.y + b.height &&  //a's top left corner doesn't reach b's bottom left corner
-           a.y + a.height > b.y;    //a's bottom left corner passes b's top left corner
+    return a.x < b.x + b.width &&   
+           a.x + a.width > b.x &&   
+           a.y < b.y + b.height &&  
+           a.y + a.height > b.y;    
 }
 
 function updateScore() {
-    let points = Math.floor(50*Math.random()); //(0-1) *50 --> (0-50)
-    if (velocityY < 0) { //negative going up
+    let points = Math.floor(50*Math.random()); 
+    if (velocityY < 0) { 
         maxScore += points;
         if (score < maxScore) {
             score = maxScore;
